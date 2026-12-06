@@ -1,0 +1,65 @@
+name: Play signed bundle
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_release_review:
+        type: boolean
+        required: true
+        default: false
+        description: 'I completed the owner readiness checklist; build a signed AAB (does not publish).'
+permissions:
+  contents: read
+jobs:
+  signed:
+    if: inputs.confirm_release_review
+    environment: google-play-release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Owner and edition gates
+        run: |
+          python3 playstore/scripts/check_release_ready.py --signing-candidate
+          python3 playstore/scripts/check_policy.py
+          python3 playstore/scripts/update_comparison.py --check
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Restore upload keystore outside repository
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo 'Configure upload signing secrets first.'; exit 1; }
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/play-upload.jks"
+      - name: Test and build signed release
+        working-directory: playstore
+        env:
+          PLAY_REQUIRE_SIGNING: 'true'
+          PLAY_UPLOAD_STORE_FILE: ${{ runner.temp }}/play-upload.jks
+          PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
+          PLAY_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+          PLAY_PUBLISHER_NAME: ${{ vars.PLAY_PUBLISHER_NAME }}
+          PLAY_SUPPORT_EMAIL: ${{ vars.PLAY_SUPPORT_EMAIL }}
+          PLAY_PRIVACY_POLICY_URL: ${{ vars.PLAY_PRIVACY_POLICY_URL }}
+        run: |
+          gradle --no-daemon :stream-common:testDebugUnitTest :stream-rtmp:testDebugUnitTest :app:testDebugUnitTest :app:bundleRelease :app:lintRelease
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+          python3 scripts/check_bundle.py app/build/outputs/bundle/release/app-release.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScreenKit-Play-signed-upload-AAB
+          path: |
+            playstore/app/build/outputs/bundle/release/app-release.aab
+            playstore/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 7
+          if-no-files-found: error
+      - name: Delete ephemeral keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/play-upload.jks"

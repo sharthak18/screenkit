@@ -1,0 +1,16 @@
+name: Edition comparison
+on:
+  pull_request:
+    paths: ['app/**', 'third_party/**', '*.gradle.kts', 'gradle.properties', 'playstore/**', 'README_EDITIONS.md', '.github/workflows/edition-comparison.yml']
+  push:
+    branches: [main, 'arena/**']
+    paths: ['app/**', 'third_party/**', '*.gradle.kts', 'gradle.properties', 'playstore/**', 'README_EDITIONS.md', '.github/workflows/edition-comparison.yml']
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 playstore/scripts/update_comparison.py --check
+      - run: python3 playstore/scripts/check_policy.py

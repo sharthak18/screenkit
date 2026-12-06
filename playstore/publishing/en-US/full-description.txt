@@ -1,0 +1,21 @@
+ScreenKit brings screen capture, floating camera controls and simple video tools together.
+
+CAPTURE
+Record your screen with pause/resume, take screenshots, or select a cropped area. Choose silent recording, microphone sound, supported device audio, or a mix. Android asks you to approve screen sharing.
+
+FLOATING CONTROLS
+Enable a draggable capture bubble when you want it. Start capture, open a floating Facecam, switch front/back cameras when supported, draw annotations, or close the controls. Camera and microphone permissions are requested when you use those features.
+
+CREATE
+Find your saved captures in the library. Trim videos, make short GIFs, or extract PNG frames. Choose your device gallery or an accessible folder as the save location.
+
+GO LIVE
+Broadcast your chosen screen and audio to a compatible encrypted RTMPS destination. The guided platform chooser offers YouTube, Facebook, TikTok and custom-server setup. This requires an eligible streaming account, server URL and stream key; ScreenKit does not provide one-tap account linking or guarantee access to a platform's LIVE features. Some platforms require additional publishing confirmation.
+
+YOU STAY IN CONTROL
+Recording and editing happen on your device. Broadcasting transmits media only when you start it. Close floating controls or stop sharing at any time. This edition does not include VPN ad filtering, accessibility automation, protected-content workarounds or an external APK updater.
+
+IMPORTANT
+Device audio capture requires Android 10 or later and depends on whether the source app permits capture. Protected video/screens and restricted audio cannot be captured. Camera availability, device performance and your network affect results. Do not record or broadcast content without the necessary rights and permission.
+
+ScreenKit is an independent app and is not affiliated with or endorsed by YouTube, Facebook or TikTok.

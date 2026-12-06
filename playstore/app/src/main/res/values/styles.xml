@@ -1,0 +1,23 @@
+<resources>
+    <style name="Theme.ScreenKit" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#B7F36B</item>
+        <item name="android:windowBackground">#090D10</item>
+        <item name="android:statusBarColor">#090D10</item>
+        <item name="android:navigationBarColor">#090D10</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+    <!-- No window, no animation: used only to launch Android's capture/consent sheets. -->
+    <style name="Theme.ScreenKit.Transparent" parent="android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+</resources>
