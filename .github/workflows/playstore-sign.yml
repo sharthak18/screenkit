@@ -21,11 +21,11 @@ jobs:
           python3 playstore/scripts/check_release_ready.py --signing-candidate
           python3 playstore/scripts/check_policy.py
           python3 playstore/scripts/update_comparison.py --check
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
       - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
