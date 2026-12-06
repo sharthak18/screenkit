@@ -1,0 +1,12 @@
+.gradle/
+**/build/
+local.properties
+release.properties
+*.jks
+*.keystore
+*.aab
+*.apk
+*.pem
+*.key
+*.p12
+!third_party/rootencoder/common/src/test/resources/localhost-test-only.p12

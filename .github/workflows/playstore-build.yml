@@ -1,0 +1,72 @@
+name: Play Store edition
+on:
+  push:
+    branches: [main, 'arena/**']
+    paths: ['playstore/**', 'README_EDITIONS.md', '.github/workflows/playstore-build.yml']
+  pull_request:
+    paths: ['playstore/**', 'README_EDITIONS.md', '.github/workflows/playstore-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Install Android 36
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Edition isolation and source policy checks
+        run: |
+          python3 playstore/scripts/check_policy.py
+          python3 playstore/scripts/update_comparison.py --check
+      - name: Tests, debug build, optimized unsigned release bundle and lint
+        working-directory: playstore
+        run: |
+          set -o pipefail
+          gradle --no-daemon --continue :stream-common:testDebugUnitTest :stream-rtmp:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease :app:lintRelease 2>&1 | tee build-log.txt
+      - name: Failure diagnostics
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo 'Play edition build failure: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
+            echo '```text'
+            grep -E '(^| )(e|w): |error:|Error:|FAILED|What went wrong' playstore/build-log.txt | head -100 || true
+            tail -c 14000 playstore/build-log.txt || true
+            find playstore/app/build -name 'lint-results*.txt' -exec head -180 {} \; 2>/dev/null || true
+            find playstore/app/build/test-results -name '*.xml' -exec grep -A 30 '<failure' {} \; 2>/dev/null | head -150 || true
+            echo '```'
+          } > /tmp/play-diagnostics.md
+          gh issue comment 4 --body-file /tmp/play-diagnostics.md
+      - name: Inspect bundle native library alignment
+        run: python3 playstore/scripts/check_bundle.py playstore/app/build/outputs/bundle/release/app-release.aab
+      - name: Validation summary
+        run: python3 playstore/scripts/report_validation.py
+      - name: Build reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playstore-test-lint-reports
+          path: |
+            playstore/build-log.txt
+            playstore/app/build/reports/
+            playstore/third_party/rootencoder/*/build/reports/tests/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScreenKit-Play-UNSIGNED-AAB-and-debug-APK
+          path: |
+            playstore/app/build/outputs/bundle/release/app-release.aab
+            playstore/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

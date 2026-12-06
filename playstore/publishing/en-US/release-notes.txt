@@ -1,0 +1,1 @@
+Initial Play edition: screen and camera capture, Facecam/Flip floating controls, crop, local video tools and encrypted RTMPS broadcasting. Separate from the experimental GitHub app; no VPN, accessibility automation, protected-content bypass or APK updater.
