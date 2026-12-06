@@ -23,3 +23,8 @@ ios/ScreenKit.xcodeproj/
 *.mobileprovision
 # Synthetic TLS regression fixture, not a signing identity
 !third_party/rootencoder/common/src/test/resources/localhost-test-only.p12
+
+# Private Android Play Store signing material
+/keys/
+*.jks
+*.keystore
