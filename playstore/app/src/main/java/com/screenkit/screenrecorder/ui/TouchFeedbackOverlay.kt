@@ -20,11 +20,8 @@ import com.screenkit.screenrecorder.data.SettingsStore
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Visualizes screen touches during recording and interactive sessions.
- *
- * Combines:
- * Visualizes touch events delivered to ScreenKit; does not modify Android settings.
- * 2. A non-touchable, non-focusable transparent overlay canvas that renders animated touch
+ * Visualizes only touch events delivered to ScreenKit; does not modify Android settings.
+ * A non-touchable, non-focusable transparent overlay canvas that renders animated touch
  *    circles without blocking or intercepting underlying app input.
  */
 object TouchFeedbackOverlay {
@@ -34,7 +31,6 @@ object TouchFeedbackOverlay {
 
     private var windowManager: WindowManager? = null
     private var canvasView: TouchCanvasView? = null
-    private var watcherView: View? = null
     private var isTemporarilyHidden = false
     @Volatile var isShowing = false
         private set
@@ -92,10 +88,6 @@ object TouchFeedbackOverlay {
                 canvasView?.invalidate()
             }
         }
-    }
-
-    fun recordSyntheticTap(rawX: Float, rawY: Float) {
-        recordTouch(rawX, rawY)
     }
 
     fun recordTouch(rawX: Float, rawY: Float) {
@@ -179,51 +171,18 @@ object TouchFeedbackOverlay {
             gravity = Gravity.TOP or Gravity.LEFT
         }
 
-        // 2. 1x1 outside-touch observer that never consumes touches
-        val watcher = View(context).apply {
-            setBackgroundColor(Color.TRANSPARENT)
-            setOnTouchListener { _, event ->
-                if (event.actionMasked == MotionEvent.ACTION_OUTSIDE ||
-                    event.actionMasked == MotionEvent.ACTION_DOWN
-                ) {
-                    recordTouch(event.rawX, event.rawY)
-                }
-                false
-            }
-        }
-        val watcherParams = WindowManager.LayoutParams(
-            1,
-            1,
-            type,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT,
-        ).apply {
-            gravity = Gravity.TOP or Gravity.LEFT
-            x = 0
-            y = 0
-        }
-
         runCatching {
             wm.addView(canvas, canvasParams)
             canvasView = canvas
             canvas.visibility = if (isTemporarilyHidden) View.GONE else View.VISIBLE
             isShowing = true
         }
-        runCatching {
-            wm.addView(watcher, watcherParams)
-            watcherView = watcher
-        }
     }
 
     private fun hideInternal() {
         val wm = windowManager
         canvasView?.let { v -> runCatching { wm?.removeView(v) } }
-        watcherView?.let { v -> runCatching { wm?.removeView(v) } }
         canvasView = null
-        watcherView = null
         ripples.clear()
         activePointers.clear()
         isShowing = false

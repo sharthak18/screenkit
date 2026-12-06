@@ -52,7 +52,7 @@ jarsigner -verify app/build/outputs/bundle/release/app-release.aab
 python3 scripts/check_bundle.py app/build/outputs/bundle/release/app-release.aab
 ```
 
-Configure **Play App Signing** in your own Console, retaining your upload key backup. Do not use a debug keystore. The optional manual **Play signed bundle** workflow uses a protected `google-play-release` environment, repository/environment secrets and variables; no Play upload occurs automatically. All readiness attestations default false. Never set them true without completing the underlying work.
+Configure **Play App Signing** in your own Console, retaining your upload key backup. Do not use a debug keystore. The optional manual **Play signed bundle** workflow uses a protected `google-play-release` environment, repository/environment secrets and variables; no Play upload occurs automatically. All readiness attestations default false. The signing-candidate gate requires confirmed identity, contact and a hosted policy; the full submission gate also requires signed-device testing and store declarations. Never mark an attestation true without completing the underlying work.
 
 ## Owner gates before publication
 

@@ -303,7 +303,7 @@ class MainActivity : ComponentActivity() {
         }
         receiverRegistered = true
 
-        // Requirement 1: Pop up the floating window automatically whenever the user opens/enters the app
+        // Restore floating controls only while the persisted user opt-in remains enabled.
         if (SettingsStore.overlayEnabled(this) && Settings.canDrawOverlays(this) && !screenshotFlowPending && !overlaySettingsPending) {
             ensureFloatingOverlayVisible()
         }
@@ -318,8 +318,7 @@ class MainActivity : ComponentActivity() {
         continueAfterOverlaySettings()
         TouchFeedbackOverlay.sync(this)
 
-        // Requirement 1: Even if the user closed the floating window first and then opened the app,
-        // automatically show the floating window again!
+        // Closing the controls clears the opt-in; never reopen after an explicit opt-out.
         if (SettingsStore.overlayEnabled(this) && Settings.canDrawOverlays(this) && !screenshotFlowPending && !overlaySettingsPending) {
             ensureFloatingOverlayVisible()
         }

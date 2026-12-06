@@ -16,7 +16,7 @@ if app.get(ns+'usesCleartextTraffic') != 'false': errors.append('Cleartext traff
 patterns=[r'\bVpnService\b',r'\bAccessibilityService\b',r'\bAdBlockVpnService\b',r'\bBlackScreenBypass\b',
           r'\bWebCaptureActivity\b',r'\bScreenKitAutoService\b',r'\bAutoClickScrollOverlay\b',
           r'\bUpdateAndStatsManager\b',r'\btrySystemSecureBypass\b',r'\btryHardwareScreencapFallback\b',
-          r'Runtime\.getRuntime\(\)\.exec',r'ProcessBuilder\(',r'clearFlags\([^)]*FLAG_SECURE',
+          r'FLAG_WATCH_OUTSIDE_TOUCH',r'Runtime\.getRuntime\(\)\.exec',r'ProcessBuilder\(',r'clearFlags\([^)]*FLAG_SECURE',
           r'github\.com/[^\s"]*/releases/latest/download',r'disable_secure_windows',r'WEB_BYPASS_INJECTION_JS']
 for file in (root/'app/src/main').rglob('*'):
     if file.suffix not in ('.kt','.java','.xml'):continue
