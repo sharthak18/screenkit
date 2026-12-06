@@ -56,6 +56,6 @@ The matrix above is curated in `playstore/edition.json`; the following fingerpri
 | Inventory | Source files | SHA-256 tree fingerprint |
 |---|---:|---|
 | Current GitHub source | 187 | `f38d7152abd65a1a4f60b714ac4a02999b37e4e2547ac13c0893f5bb36104bc4` |
-| Current Play source | 170 | `9a1834617322f83c451aebb787d8e73fcc5725242660bf6a511a05ec446947b5` |
+| Current Play source | 172 | `9863cc5973bface30ecb53bb685db22997608e80da3c6ca10ed10f0cdcd058aa` |
 
 Baseline hashes for individual upstream files are in `playstore/upstream-snapshot.json`; they are provenance, not a sync instruction. Publishing checklists distinguish automated checks from owner/device/Console work. **Nothing is described as Google-approved until it has actually been approved.**

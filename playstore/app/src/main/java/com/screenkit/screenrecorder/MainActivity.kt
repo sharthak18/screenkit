@@ -294,11 +294,7 @@ class MainActivity : ComponentActivity() {
             addAction(CaptureContract.ACTION_CAMERA_FINISHED)
             addAction(CaptureContract.ACTION_TOUCH_STATE)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(permissionReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(permissionReceiver, filter)
-        }
+        ContextCompat.registerReceiver(this, permissionReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         receiverRegistered = true
 
         // Restore floating controls only while the persisted user opt-in remains enabled.

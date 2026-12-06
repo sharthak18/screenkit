@@ -299,13 +299,17 @@ internal class ScreenRecorderEngine(
         val bufferBytes = maxOf(minimum * 2, 16 * 1_024)
 
         for (audioSource in candidateSources) {
-            val record = runCatching {
+            val record = try {
                 AudioRecord.Builder()
                     .setAudioSource(audioSource)
                     .setAudioFormat(pcmFormat())
                     .setBufferSizeInBytes(bufferBytes)
                     .build()
-            }.getOrNull() ?: continue
+            } catch (_: SecurityException) {
+                null // Permission can be revoked while capture is starting.
+            } catch (_: Exception) {
+                null
+            } ?: continue
 
             if (record.state != AudioRecord.STATE_INITIALIZED) {
                 runCatching { record.release() }
@@ -364,13 +368,17 @@ internal class ScreenRecorderEngine(
         }.getOrNull() ?: return null
 
         val minimum = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL_MASK, ENCODING).coerceAtLeast(4096)
-        val record = runCatching {
+        val record = try {
             AudioRecord.Builder()
                 .setAudioFormat(pcmFormat())
                 .setAudioPlaybackCaptureConfig(configuration)
                 .setBufferSizeInBytes(maxOf(minimum * 2, 32 * 1_024))
                 .build()
-        }.getOrNull() ?: return null
+        } catch (_: SecurityException) {
+            null // Android may revoke RECORD_AUDIO after the user consented.
+        } catch (_: Exception) {
+            null
+        } ?: return null
 
         if (record.state != AudioRecord.STATE_INITIALIZED) {
             runCatching { record.release() }

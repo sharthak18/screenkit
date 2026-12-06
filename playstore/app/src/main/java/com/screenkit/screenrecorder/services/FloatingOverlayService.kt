@@ -214,11 +214,7 @@ class FloatingOverlayService : Service() {
             addAction(CaptureContract.ACTION_TEMPORARY_HIDE_OVERLAY)
             addAction(CaptureContract.ACTION_RESTORE_OVERLAY)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(stateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(stateReceiver, filter)
-        }
+        ContextCompat.registerReceiver(this, stateReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         receiverRegistered = true
     }
 

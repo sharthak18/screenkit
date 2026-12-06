@@ -222,6 +222,12 @@ internal object StorageVolumes {
 
     fun list(context: Context): List<VolumeChoice> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return emptyList()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return android.provider.MediaStore.getExternalVolumeNames(context).sorted().map { name ->
+                val primary = name == android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY
+                VolumeChoice(name, if (primary) "Internal shared storage" else "Storage · $name", !primary)
+            }
+        }
         val manager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
             ?: return emptyList()
         val result = mutableListOf<VolumeChoice>()

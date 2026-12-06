@@ -872,8 +872,8 @@ private fun TouchesCard(showTouches: Boolean, onToggleShowTouches: (Boolean) -> 
                 Icon(Icons.Filled.TouchApp, contentDescription = null, tint = Color(0xFF8FE0C1), modifier = Modifier.size(22.dp))
             }
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                Text("Show touches during recording", color = SoftWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text("Display visual feedback circle when touching screen", color = Muted, fontSize = 11.sp)
+                Text("Show ScreenKit touches", color = SoftWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("Touch feedback for ScreenKit controls only; not other apps", color = Muted, fontSize = 11.sp)
             }
             Switch(
                 checked = showTouches,
@@ -954,7 +954,7 @@ private fun RecentCaptures(
                 Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Filled.FolderOpen, contentDescription = null, tint = Lime, modifier = Modifier.size(26.dp))
                     Text("Nothing saved yet", modifier = Modifier.padding(top = 9.dp), color = SoftWhite, fontWeight = FontWeight.Bold)
-                    Text("Your screenshots, stitched pages, GIFs, and MP4 videos will appear here.", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    Text("Your screenshots, GIFs, and MP4 videos will appear here.", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
             }
         } else {
