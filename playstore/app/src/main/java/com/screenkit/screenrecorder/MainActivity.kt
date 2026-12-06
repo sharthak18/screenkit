@@ -207,9 +207,6 @@ class MainActivity : ComponentActivity() {
                 overlayEnabled = FloatingOverlayService.isRunning,
             )
         }
-        if (savedInstanceState == null) {
-
-        }
         refreshPermissionSnapshot()
         refreshStorageSnapshot()
         syncServiceStates()
@@ -217,6 +214,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state = viewModel.state.collectAsStateWithLifecycle().value
             MainScreen(
+                state = state,
                 liveSetupRequest = liveSetupRequest,
                 showOverlayWelcome = showOverlayWelcome,
                 onDismissOverlayWelcome = {

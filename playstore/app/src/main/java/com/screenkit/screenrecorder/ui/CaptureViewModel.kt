@@ -47,6 +47,7 @@ internal data class CaptureUiState(
 /** UI state is fed by Android permission checks and foreground-service state broadcasts. */
 internal class CaptureViewModel : ViewModel() {
     private val mutableState = MutableStateFlow(CaptureUiState())
+    val state: StateFlow<CaptureUiState> = mutableState.asStateFlow()
 
     fun update(transform: (CaptureUiState) -> CaptureUiState) {
         mutableState.update(transform)
