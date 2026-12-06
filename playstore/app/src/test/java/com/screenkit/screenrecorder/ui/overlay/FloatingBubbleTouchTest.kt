@@ -13,6 +13,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
@@ -29,13 +30,17 @@ class FloatingBubbleTouchTest {
     private lateinit var service: FloatingOverlayService
     private lateinit var root: LinearLayout
     @Before fun setUp() {
+        // On pre-33 Android, ContextCompat uses an app-signature permission for private
+        // receivers. Robolectric does not auto-grant manifest signature permissions.
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app).grantPermissions("${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
         controller = Robolectric.buildService(FloatingOverlayService::class.java).create()
         service = controller.get()
-        invoke("addOverlay") // Isolate the real overlay from camera, VPN and foreground start flows.
+        invoke("addOverlay") // Isolate the real overlay from camera and foreground start flows.
         root = field("overlayRoot") as LinearLayout
         settle()
     }
-    @After fun tearDown() { controller.destroy(); settle() }
+    @After fun tearDown() { if (::controller.isInitialized) controller.destroy(); settle() }
     private fun field(name: String): Any? = service.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(service)
     private fun invoke(name: String) { service.javaClass.getDeclaredMethod(name).apply { isAccessible = true }.invoke(service) }
     private fun layout() {

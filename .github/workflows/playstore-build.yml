@@ -32,7 +32,7 @@ jobs:
         working-directory: playstore
         run: |
           set -o pipefail
-          gradle --no-daemon :stream-common:testDebugUnitTest :stream-rtmp:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease :app:lintRelease 2>&1 | tee build-log.txt
+          gradle --no-daemon --continue :stream-common:testDebugUnitTest :stream-rtmp:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease :app:lintRelease 2>&1 | tee build-log.txt
       - name: Failure diagnostics
         if: failure()
         env:
@@ -44,11 +44,14 @@ jobs:
             grep -E '(^| )(e|w): |error:|Error:|FAILED|What went wrong' playstore/build-log.txt | head -100 || true
             tail -c 14000 playstore/build-log.txt || true
             find playstore/app/build -name 'lint-results*.txt' -exec head -180 {} \; 2>/dev/null || true
+            find playstore/app/build/test-results -name '*.xml' -exec grep -A 30 '<failure' {} \; 2>/dev/null | head -150 || true
             echo '```'
           } > /tmp/play-diagnostics.md
           gh issue comment 4 --body-file /tmp/play-diagnostics.md
       - name: Inspect bundle native library alignment
         run: python3 playstore/scripts/check_bundle.py playstore/app/build/outputs/bundle/release/app-release.aab
+      - name: Validation summary
+        run: python3 playstore/scripts/report_validation.py
       - name: Build reports
         if: always()
         uses: actions/upload-artifact@v4
