@@ -1,28 +1,16 @@
-# Android 2.1.1 regression checklist
+# Android v2.1.1 Regression Checklist
 
-Automated: `:app:testDebugUnitTest` covers custom delay bounds, first-item wait, Hold,
-end/loop detection, long playback vs short timers, sponsored vs mid-roll priority,
-skip-button debounce, unsupported apps, timer fallback, and label/time parsing.
-These are policy tests with synthetic observations, not proof that a social app exposes them.
+## Automated Coverage
 
-Physical Android tests (not available in the build sandbox):
-- Bubble third row Long SS at both screen edges and small displays; permission denial,
-  Accessibility disabled/disconnected, static web/article, end of page, interrupted swipe.
-  Confirm overlays are absent, no early single-frame fallback, no duplicate end-page images,
-  and test approximate stitching with sticky headers. Capture at high display resolution.
-- Zoom on Android 7–13 and 14+: grant/deny entire-screen sharing, drag panel across a
-  changing clock/video/text (not ScreenKit's own panel), compare swatch to known color blocks;
-  expect scaling interpolation. Copy/AutoPin unavailable before a fresh feed. Rotation,
-  screen lock, service stop, close button, overlay dismissal and permission revocation must
-  release the projection and clear pixels. Concurrent recording/capture is rejected.
-- Delay 0.2, 8, 30, 90, 300, 3600 seconds in app and overlay; invalid/blank/overflow;
-  profile save/load custom interval; first-item delay; runtime finite vs Infinite.
-- Smart enabled and disabled, Hold/Resume, Next during Hold, stop/restart mid-swipe;
-  switching apps, timer expiry during an ad, accessibility revoked. No old gesture callback
-  should schedule a new run's swipe. Disabling smart stops reading content.
-- YouTube Shorts / Instagram / Facebook Reels: record exact app versions and languages;
-  short loop, long video, paused video, sponsored feed, visible Skip ad, unskippable mid-roll
-  and resumed content. Verify the banner reflects observable state. Hidden progress or
-  unknown/localised ad labels use the timer/manual controls, not fabricated detection.
-- Regression: local MP4 (silent/mic/device/mixed), screenshots, Go Live start/stop;
-  all capture-mode service actions must route correctly after the dispatch fix.
+`:app:testDebugUnitTest` validates custom delay bounds, first-item wait timing, Hold/Resume, video end/loop detection, long-playback vs. short-timer behavior, sponsored vs. mid-roll priority, skip-button debouncing, unsupported-app fallback, and label/time parsing using synthetic observations.
+
+---
+
+## Physical-Device Checks (Not Run in Sandbox)
+
+- **Long Screenshot (`Long SS`):** Test from the floating menu's third row at both screen edges and on small displays. Test permission denial, disabled/disconnected Accessibility service, static web pages/articles, end-of-page boundaries, and interrupted swipes. Confirm overlays are hidden, no premature single-frame fallback or duplicate end frames occur, test approximate stitching on sticky headers, and verify high-resolution output.
+- **Live Zoom Loupe (`Zoom`):** Test on Android 7–13 and 14+. Grant and deny whole-screen sharing; drag the panel over live changing content (clock/video/text, outside ScreenKit's panel) and compare sampled swatches against known colors (allowing for scaling interpolation). Confirm **Copy** and **AutoPin** stay disabled before a live frame arrives. Verify rotation, screen lock, service stop, close button, overlay dismissal, and permission revocation release the projection and clear pixels, and confirm concurrent recording/capture is rejected.
+- **Custom Scroll Delays:** Test `0.2`, `8`, `30`, `90`, `300`, and `3600` seconds in both the main app and floating overlay, plus invalid/blank/overflow inputs, profile save/load, first-item delay, and finite vs. `Infinite` run durations.
+- **Auto Scroll & Smart Mode:** Test Smart mode on and off, Hold/Resume, Next during Hold, stop/restart mid-swipe, app switching, timer expiry during an ad, and accessibility revocation (no stale gesture callbacks). Confirm disabling Smart mode stops window inspection.
+- **Social Apps (YouTube Shorts, Instagram, Facebook Reels):** Record exact app versions and UI languages. Test short loops, long videos, paused videos, sponsored feeds, visible **Skip ad** buttons, unskippable mid-rolls, and resumed content. Confirm the status banner reflects observable state only and falls back to timer/manual controls when progress or ad labels are hidden.
+- **Core Regression:** Verify local MP4 recording (Silent/Mic/Device/Mixed), screenshots, and Go Live start/stop route properly after the service-action dispatch fix.

@@ -1,29 +1,29 @@
-# Data safety worksheet — owner must review in Console
+# Data Safety Worksheet (Google Play Console)
 
-This is an inventory, **not pre-approved form answers**. Google definitions and exceptions
-(including user-initiated transfers) must be applied to the final build. Do not blanket-select
-“No data collected” just because most functions are on-device.
+> **Important:** This document is a technical data-flow inventory—**not pre-approved Console answers**. Apply Google Play's current Data Safety definitions and user-initiated transfer exceptions to the final signed build. Never blanket-select *"No data collected"* simply because capture and editing run on-device.
 
-| Flow | Data | Destination / retention | Review action |
+---
+
+## Data Flow Inventory
+
+| Feature Flow | Data Handled | Destination & Retention | Console Review Action |
 |---|---|---|---|
-| Normal capture/editing | Screen pixels, images/video, selected microphone/device audio | User's gallery or chosen folder; no developer upload | Explain device storage, permissions and deletion; confirm classification for local-only processing |
-| Live broadcasting | Chosen screen/app and audio; stream key; connection IP | User-entered RTMPS provider; provider controls broadcast storage | Review collection/sharing classifications and user-initiated transfer exceptions. Never claim the provider stores nothing |
-| Platform hand-off | Opens a fixed public HTTPS URL | External browser/platform manages login, cookies, network metadata | No ScreenKit OAuth/account linking. Review linked provider behavior; don't claim identity data is handled by ScreenKit |
-| App preferences | Audio/camera/storage/overlay choices | Private on-device preferences; Android backup disabled | No developer-hosted settings or accounts |
-| Privacy/support links | User opens publisher URL or email composer | Publisher's website/email provider | Final host logging/analytics/privacy behavior must match the policy. Do not add website tracking without review |
-| Dependencies | CameraX, Compose/AndroidX, Kotlin/coroutines/Ktor and vendored RootEncoder | Runtime libraries; no intentionally integrated ads/analytics SDK | Inspect transitive dependencies and final network behavior; don't infer third-party behavior solely from this list |
+| **Local Capture & Studio Editing** | Screen pixels, screenshots/MP4s, selected mic or device audio | Saved to user's MediaStore gallery or chosen SAF folder; zero developer upload | Document local storage, permissions, and user deletion; verify local-only classification rules. |
+| **RTMPS Live Broadcasting** | Shared screen/app video, selected audio, stream key, connection IP | Sent to user-entered RTMPS server; provider controls retention | Review collection/sharing definitions and user-initiated transfer rules. Never claim third-party platforms store nothing. |
+| **Platform Hand-Off Links** | Opens a fixed public HTTPS URL | External browser or platform app manages login, cookies, and metadata | ScreenKit has no OAuth or account linking; do not claim ScreenKit handles platform identity data. |
+| **App Preferences** | Audio, camera, storage, and overlay settings | Private on-device `SharedPreferences`; Android backup disabled (`allowBackup = false`) | No developer-hosted settings or user accounts. |
+| **Privacy & Support Links** | User opens publisher URL or email composer | Publisher's website or email provider | Ensure hosted website logging/analytics match the published privacy policy. |
+| **Bundled Libraries** | CameraX, Compose/AndroidX, Kotlin Coroutines, Ktor, vendored RootEncoder | Runtime dependencies; no advertising or analytics SDKs integrated | Audit transitive dependency network behavior in the final merged artifact. |
 
-Removed: DNS/VPN query flow, accessibility window inspection/gestures, GitHub release
-API requests, counters/updater, embedded web browser, root/secure-setting capture attempts.
-No app account creation exists, so no ScreenKit account-deletion backend is implemented.
-Deleting a broadcast hosted by another platform must be done with that provider.
+---
 
-Security: RTMPS required by configuration validation; ordinary cleartext networking disabled
-in manifest. Stream keys are memory-only and not in saved-instance-state. Validate logging,
-clipboard/keyboard behavior and transport certificates in the signed candidate. Users must
-not broadcast confidential screen content inadvertently; screen sharing warning and Android
-consent are retained.
+## Removed Flows & Account Deletion
 
-Choose audience/ads answers based on the actual release: no advertising SDK is integrated
-now, and the app is not designed as a child-targeted product. Do not arbitrarily select a
-child audience or a content rating without completing the Console questionnaire.
+- **Excluded from Play Edition:** DNS/VPN query handling, Accessibility window inspection/gestures, GitHub release API checks, download counters, embedded bypass WebView, and root/secure-setting capture attempts.
+- **No App Accounts:** ScreenKit does not create or store user accounts, so no in-app account-deletion backend is required. Broadcasts hosted on external platforms (YouTube, Facebook, TikTok, etc.) must be managed or deleted on those platforms.
+
+## Security & Audience Notes
+
+- **Transport & Credential Hygiene:** Configuration validation enforces `rtmps://`, cleartext traffic is disabled (`usesCleartextTraffic = false`), and stream keys remain in memory only (excluded from `savedInstanceState` and logs). Verify clipboard, keyboard, and TLS certificate behavior on the final signed candidate.
+- **User Consent:** Screen sharing warnings and Android's `MediaProjection` consent dialog remain mandatory before every capture or broadcast.
+- **Ads & Audience:** No advertising SDK is integrated, and the app is not designed for children. Complete the Console Content Rating and Target Audience questionnaires accurately for the final release.

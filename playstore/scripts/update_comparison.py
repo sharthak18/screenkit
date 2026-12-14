@@ -14,43 +14,44 @@ def digest(base):
     return count,h.hexdigest()
 gn,gh=digest(root);pn,ph=digest(play)
 rows='\n'.join('| '+' | '.join(row)+' |' for row in config['features'])
-text=f'''# ScreenKit editions — living comparison
+text=f'''# ScreenKit Editions — Feature & Architecture Comparison
 
-**Status:** {config['status']}
+> **Release Status:** {config['status']}
 
-## Two independent products in one repository
+## Two Independent Products in One Repository
 
-- **GitHub/experimental app:** root `app/`, `third_party/`, Gradle files and existing APK workflow. Left in place.
-- **Google Play edition:** `playstore/` only. Open/build that folder as its own Gradle project. It does not link to the root app or root dependencies.
-- Play was forked from GitHub **{config['upstream_version']}**, commit `{config['upstream_commit']}`. Play starts at **{config['play_version']} / code {config['play_version_code']}** with its own release sequence.
-- A change to the GitHub app is **not** automatically a Play change. Port selected changes deliberately, review policy/privacy implications and test both editions.
-- [Play build and signing guide](playstore/README.md) · [Submission checklist](playstore/publishing/RELEASE_CHECKLIST.md) · [Port log](playstore/PORTING.md)
+- **GitHub / Experimental Edition:** Root `app/`, `third_party/`, Gradle configuration, and existing APK release workflow.
+- **Google Play Edition:** Self-contained inside `playstore/`. Open and build `playstore/` as its own Gradle project; it does not link to root `app/` or root dependencies.
+- **Fork Baseline:** Branched from GitHub Edition **{config['upstream_version']}** (commit `{config['upstream_commit']}`). The Play Edition starts at **{config['play_version']} (versionCode {config['play_version_code']})** with an independent release sequence.
+- **Selective Porting:** Changes in the GitHub Edition do **not** flow automatically to Play. Port selected changes deliberately after reviewing Play policy, permissions, and privacy disclosures, and validate both editions independently.
 
-## What is here, there, missing, and how it works
+**Related Play Documentation:** [Play Build & Signing Guide](playstore/README.md) · [Submission Checklist](playstore/publishing/RELEASE_CHECKLIST.md) · [Selective Port Log](playstore/PORTING.md)
 
-| Feature | GitHub edition | Play edition | Behavior / limitation / reason |
+## Feature & Capability Matrix
+
+| Feature / Tool | GitHub Edition | Play Edition | Behavior, Limitations & Rationale |
 |---|---|---|---|
 {rows}
 
-## How to move a change to Play
+## Selective Porting Workflow
 
-1. Build/test it in the root app first. Record its source commit.
-2. Decide whether it belongs in Play. Review permissions, network data, store policy and user-facing claims. Never copy restricted capabilities merely hidden from review.
-3. Copy/adapt only the required files into `playstore/`; do not replace the folder with a new blanket copy of `app/`.
-4. Update Play tests, version code/name when releasing, `edition.json`, publishing/privacy docs and `PORTING.md`.
-5. Run `python3 playstore/scripts/check_policy.py`, then `python3 playstore/scripts/update_comparison.py`.
-6. Run the independent Play CI including optimized release bundle/lint. Complete real-device checks before submission. Test root separately if it changed.
+1. Implement and test the change in the root GitHub Edition first, and record the source commit hash.
+2. Evaluate Play suitability: review required permissions, network data handling, Play policy compliance, and user-facing claims. Never port restricted capabilities behind hidden toggles.
+3. Copy or adapt only the required files into `playstore/`; never overwrite `playstore/` with a blanket copy of `app/`.
+4. Update Play unit tests, `versionCode`/`versionName` (when releasing), `playstore/edition.json`, publishing/privacy docs, and `playstore/PORTING.md`.
+5. Run `python3 playstore/scripts/check_policy.py` followed by `python3 playstore/scripts/update_comparison.py`.
+6. Run the independent Play CI suite (unit tests, `bundleRelease`, `lintRelease`), complete physical-device verification, and test the root edition separately if modified.
 
-## How this README stays current
+## Keeping This Document Current
 
-The matrix above is curated in `playstore/edition.json`; the following fingerprints are generated. CI rejects a stale generated comparison after source changes. A fingerprint is not semantic feature detection: the developer must still update the matrix truthfully. Run the generator after editing either edition, and commit both the inventory and README.
+The feature matrix above is curated in `playstore/edition.json`, while the source tree fingerprints below are generated automatically. CI fails if this comparison becomes stale after source changes. Because a SHA-256 fingerprint does not verify semantic feature descriptions, maintainers must keep `playstore/edition.json` accurate and commit both files together.
 
-| Inventory | Source files | SHA-256 tree fingerprint |
+| Source Tree | Tracked Files | SHA-256 Fingerprint |
 |---|---:|---|
-| Current GitHub source | {gn} | `{gh}` |
-| Current Play source | {pn} | `{ph}` |
+| GitHub Edition (`app/`, `third_party/`, root Gradle) | {gn} | `{gh}` |
+| Play Edition (`playstore/app/`, `playstore/third_party/`, Play Gradle) | {pn} | `{ph}` |
 
-Baseline hashes for individual upstream files are in `playstore/upstream-snapshot.json`; they are provenance, not a sync instruction. Publishing checklists distinguish automated checks from owner/device/Console work. **Nothing is described as Google-approved until it has actually been approved.**
+Per-file baseline hashes in `playstore/upstream-snapshot.json` record provenance only and are not a sync instruction. Publishing checklists separate automated checks from owner, device, and Play Console tasks. **No capability or build is described as Google-approved until actual Play Console approval is granted.**
 '''
 target=root/'README_EDITIONS.md'
 if '--check' in sys.argv:

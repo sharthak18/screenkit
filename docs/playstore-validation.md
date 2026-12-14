@@ -1,34 +1,26 @@
-# Play edition — initial automated validation
+# Play Edition — Initial Automated Validation Report
 
-Validated source commit: `829dbc1a22d46b42f49e63c313b54111c8c2983e` on `arena/6298cf73-screenkit`.
+- **Validated Commit:** `829dbc1a22d46b42f49e63c313b54111c8c2983e` (branch `arena/6298cf73-screenkit`)
+- **CI Runs:** [Play Store Edition Workflow](https://github.com/sharthak18/screenkit/actions/runs/47672354984) · [Edition Comparison Check](https://github.com/sharthak18/screenkit/actions/runs/47672354996)
 
-- [Successful Play Store edition run](https://github.com/sharthak18/screenkit/actions/runs/47672354984)
-- [Successful comparison check](https://github.com/sharthak18/screenkit/actions/runs/47672354996)
-- **47 tests, zero failures, zero errors** across app and vendored transport suites.
-- Includes bubble gesture/lifecycle framework tests on Android API 28/34, first-install privacy defaults, explicit overlay opt-out, streaming endpoint validation (rejects cleartext RTMP), and transport security tests.
-- Debug APK built; optimized **unsigned release AAB: 4,556,916 bytes**.
-- Release lint passed with no errors. Warnings are retained in CI reports; this is not a claim of zero warnings.
-- Bundled ELF LOAD alignment and 64-bit presence checks passed. This is **not** a 16KB-device installation/runtime test.
-- Original GitHub app/dependency sources remain byte-identical to the 184-file upstream snapshot.
-- Local source boundary checks and comparison freshness checks passed; the uncompleted owner readiness gate correctly rejects publication readiness.
+---
 
-## Artifacts
+## Automated Results
 
-The successful run contains `ScreenKit-Play-UNSIGNED-AAB-and-debug-APK` and
-`playstore-test-lint-reports`. CI retention is 14 days; rebuild the same source if expired.
-The AAB is not signed and cannot be submitted as-is. The debug APK uses a separate `.debug`
-package identity and is for testing only. No GitHub release APK was replaced.
+- **Unit Tests:** **47 tests passing**, 0 failures, 0 errors across `:app`, `:stream-common`, and `:stream-rtmp`.
+  - Covers bubble gesture/lifecycle framework tests (Robolectric API 28/34), first-install privacy defaults, explicit overlay opt-out, streaming endpoint validation (rejecting cleartext `rtmp://`), and TLS/transport security tests.
+- **Build Outputs:** Debug APK built; optimized **unsigned release AAB** built (`4,556,916` bytes).
+- **Lint:** `lintRelease` passed with zero errors (warnings retained in CI reports).
+- **Native Libraries:** Bundle ELF `LOAD` alignment and 64-bit presence checks passed *(not a substitute for 16KB-page-size device runtime testing)*.
+- **Isolation & Boundaries:** Original GitHub `app/` and `third_party/` sources remain byte-identical to the 184-file upstream snapshot; `check_policy.py` and `update_comparison.py --check` passed; `check_release_ready.py` correctly rejects publication readiness while owner attestations remain `false`.
 
-## Still unverified / owner work
+## CI Artifacts
 
-No signed production bundle, physical-device capture/export/streaming tests, 16KB runtime
-checks, Play testing-track evidence, final publisher/contact/policy URL, store screenshots,
-Console declarations, account verification, production access or Google review is claimed.
-The signing workflow has not been exercised with a real upload key. All owner attestations
-remain false until actually completed.
+- `ScreenKit-Play-UNSIGNED-AAB-and-debug-APK` and `playstore-test-lint-reports` (14-day CI retention; rebuild from the same commit if expired).
+- The unsigned AAB cannot be uploaded to Play Console; the `.debug` APK is for testing only. No GitHub release APK was altered.
 
-See [the comparison](../README_EDITIONS.md), [build/signing guide](../playstore/README.md)
-and [publication checklist](../playstore/publishing/RELEASE_CHECKLIST.md). The checklist is
-for the final signed release, not an assertion that an unsigned CI build has passed every
-submission gate. These results apply to the source commit above, not automatically to
-future ports.
+## Remaining Owner & Device Work
+
+Automated CI does **not** cover: signed production bundles, physical-device capture/export/streaming verification, 16KB-device runtime checks, Play internal/closed testing tracks, final publisher/contact/privacy URLs, store screenshots, Console declarations, account verification, or Google Play review.
+
+See [Edition Comparison](../README_EDITIONS.md), [Play Build & Signing Guide](../playstore/README.md), and [Submission Checklist](../playstore/publishing/RELEASE_CHECKLIST.md).

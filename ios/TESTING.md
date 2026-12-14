@@ -1,43 +1,36 @@
-# iOS acceptance checklist
+# iOS Physical-Device Acceptance Checklist
 
-CI compilation is not proof of a working signed device broadcast. Use a physical iPhone
-and iPad running iOS 17+ and a private test destination. Never commit real keys.
+> **Note:** CI compilation does not verify a signed ReplayKit broadcast. Validate every item below on a physical iPhone and iPad running **iOS 17+** using a private test destination. Never commit real stream keys.
 
-## Signed build / privacy
-- Both targets install and the ScreenKit Live provider appears in Apple's system picker.
-- Mismatched/missing App Group or Keychain Sharing profiles show a clear setup error.
-- Verify temporary Keychain key deletion on consume/cancel, expired setup rejection,
-  and cleanup when reopening the app. No key in shared JSON, logs, backups or analytics.
-- iOS consent always remains user-controlled. Decline mic/Photos permissions; other tools
-  remain usable. Test screen-sharing privacy labels, Focus mode, and protected screens.
+---
 
-## Local recording & editing
-- Start/stop an in-app recording with mic off and on; play saved MP4 and verify sound/sync.
-- App interruption, cancellation, screen lock and low storage produce truthful status.
-- Import from Photos including an iCloud movie, and from Files/security-scoped storage.
-- Trim rotated and landscape videos; inspect output orientation and sound. PNG frame
-  time is accurate. GIF loops and respects 15s/480px limits. Cancel processing, dismiss
-  editor, save to Photos, share to Files, delete capture, relaunch and confirm library.
-- Unsupported/corrupt/over-1GB files and invalid/NaN/reversed ranges fail safely.
+## 1. Signed Build & Privacy
 
-## Broadcast
-- RTMPS to private YouTube/Facebook broadcast; RTMP to a private compatible test receiver.
-- Device, mic, mixed and silent audio; mic disabled in Apple's picker; no app sound;
-  muted device and source apps that prohibit playback capture. Check audio/video sync
-  at startup and after 10 minutes. Mute/unmute; no fresh audio after queued data drains.
-- Portrait/landscape rotation, 480p/720p, 24/30fps, low/high bitrate. Verify actual receiver
-  video (including SPS changes), not just ScreenKit's connected state.
-- Track extension memory on high-resolution iPhones/iPads. The OS may terminate extensions
-  around its memory budget. Validate that queues stay bounded over a 30-minute stream.
-- Stop via app, red system indicator and Control Center while connecting and while live.
-  Cancel consent, lock screen, background/terminate the host app, pause/resume sharing.
-- Invalid key, unreachable server, invalid TLS certificate/hostname, network change/drop,
-  slow uplink and server rejection must end cleanly. No silent automatic reconnection.
-- Host status uses heartbeat freshness, never assumes public-live or viewer count. Status
-  must not remain active after extension termination. New setup must work after failure.
+- [ ] Both `ScreenKit` and `ScreenKitBroadcast` install cleanly, and **ScreenKit Live** appears in Apple's system broadcast picker.
+- [ ] Missing or mismatched App Group / Keychain Sharing entitlements surface a clear setup error.
+- [ ] Temporary Keychain stream key is deleted on consumption, cancellation, expiration (5-minute window), and app relaunch; no key appears in shared JSON, logs, backups, or analytics.
+- [ ] Declining Microphone or Photos permissions leaves all other app tools usable; verify screen-sharing privacy labels, Focus mode, and DRM-protected screens.
 
-## Before public distribution
-- Developer-owned signing IDs, App Groups and privacy/support URLs, App Store privacy
-  answers, screenshots and age rating, export compliance and dependency review.
-- Check current platform policies; no accessibility or protected-capture bypass claims.
-- Record physical-device outcomes here before describing platform compatibility as verified.
+## 2. Local Recording & Video Studio
+
+- [ ] Start/stop in-app recording with microphone off and on; verify saved MP4 playback and A/V sync.
+- [ ] App interruption, cancellation, screen lock, and low-storage conditions report accurate status.
+- [ ] Import movies from Photos (including iCloud-backed assets) and Files (security-scoped URLs).
+- [ ] Trim portrait, rotated, and landscape videos; verify output orientation and audio. Verify PNG frame timestamp accuracy and GIF looping (`15s` / `480px` limits). Test cancellation, editor dismissal, Save to Photos, Share to Files, deletion, and library persistence across relaunch.
+- [ ] Unsupported, corrupt, or `>1 GB` files and invalid/NaN/reversed trim ranges fail safely.
+
+## 3. ReplayKit Live Broadcast
+
+- [ ] Test RTMPS to a private YouTube/Facebook broadcast and RTMP to a private compatible receiver.
+- [ ] Verify Device, Mic, Mixed, and Silent audio; mic disabled in Apple's picker; silent source app; muted device; and apps disallowing playback capture. Check A/V sync at startup and after 10 minutes, plus mute/unmute drain behavior.
+- [ ] Test portrait/landscape rotation, `480p`/`720p`, `24`/`30 fps`, and low/high bitrates. Verify actual receiver output (including SPS changes), not just ScreenKit's connected state.
+- [ ] Monitor extension memory on high-resolution iPhones/iPads over a 30-minute stream to confirm bounded queues stay within iOS's extension memory budget.
+- [ ] Stop via app, red system indicator, and Control Center during both connecting and live states. Test consent cancellation, screen lock, host app background/termination, and pause/resume sharing.
+- [ ] Verify clean teardown without silent auto-reconnect on invalid keys, unreachable servers, invalid TLS certificates/hostnames, network switches/drops, slow uplinks, and server disconnects.
+- [ ] Confirm host status relies on heartbeat freshness, clears when the extension terminates, never fabricates viewer counts or public-live status, and allows a fresh setup after failure.
+
+## 4. Pre-Distribution Gates
+
+- [ ] Developer-owned signing IDs, App Groups, privacy/support URLs, App Store privacy nutrition labels, screenshots, age rating, export compliance, and third-party dependency review completed.
+- [ ] Verify compliance with current App Store Review Guidelines (no accessibility or protected-capture bypass claims).
+- [ ] Record physical-device test results before marking platform compatibility as verified.

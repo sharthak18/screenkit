@@ -1,18 +1,15 @@
-# Android 2.1.2 regression checklist
+# Android v2.1.2 Regression Checklist
 
-Automated policy cases: ad-label flicker between consecutive ads with a 0.2s timer;
-full viewing delay after two-second ad-end confirmation; Hold and unsupported-window
-interruptions; visible Skip-ad cooldown. Existing policy/parser and streaming tests remain.
+## Automated Coverage
 
-Physical-device checks (not run in the sandbox):
-- Floating menu has no Zoom action; Long SS, Script, Badge, scrolling and recording remain usable.
-- Smart off performs no player inspection; Smart on can use a visible Skip ad label
-  on the button itself or within up to two small non-scrollable parent containers.
-- Hidden, disabled, different-package, broad and scrollable parents must not be clicked.
-- YouTube/Facebook ad pods: flickering labels must not trigger Next; after stable
-  disappearance, content receives a fresh timer. Test long mid-roll ads and resumption.
-- Skip cooldown, Hold/Resume, manual Next, app switching and accessibility loss.
-- No root/network filtering or new Android permissions; unskippable ads remain unskippable.
+Automated policy tests cover ad-label flicker between consecutive ads with a `0.2s` timer, full viewing delay after the 2-second ad-end confirmation, Hold and unsupported-window interruptions, and visible **Skip ad** cooldowns alongside existing parser and streaming suites.
 
-These heuristics cannot identify every app version, language, or ad. Hidden ad controls
-may still cause timed fallback. Use manual Hold/Next when detection is unavailable.
+---
+
+## Physical-Device Checks (Not Run in Sandbox)
+
+- **Floating Menu Layout:** Confirm **Zoom** is removed from the floating bubble menu while **Long SS**, **Script**, **Badge**, scrolling, and recording remain functional.
+- **Smart Playback Inspection:** Verify Smart off performs zero player inspection. With Smart on, verify visible **Skip ad** detection works on the button itself or within up to two small, non-scrollable parent containers—and never clicks hidden, disabled, cross-package, broad, or scrollable containers.
+- **Ad-Pod Stability:** Test YouTube and Facebook ad pods to confirm flickering ad labels do not trigger **Next**, and that normal content receives a fresh viewing timer after a stable 2-second ad disappearance. Test long mid-roll ads and resumption.
+- **Controls & Interruptions:** Test skip cooldowns, Hold/Resume, manual Next, app switching, and Accessibility service revocation.
+- **Scope:** Confirm no root access, network filtering, or new permissions were added, and that unskippable ads remain unskippable. *(Heuristics cannot cover every app version or locale; hidden controls fall back to timed mode or manual Hold/Next.)*

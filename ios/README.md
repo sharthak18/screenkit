@@ -1,100 +1,79 @@
-# ScreenKit for iPhone and iPad — 1.0.0 (build 1)
+# ScreenKit for iPhone & iPad — `1.0.0` (Build `1`)
 
-Native SwiftUI app, iOS **17.0+**, with a ReplayKit Broadcast Upload extension.
-This is a separate implementation, not an APK conversion. Android remains at 2.1.0.
+A native **SwiftUI** app for **iOS 17.0+** paired with a **ReplayKit Broadcast Upload** extension (`ScreenKitBroadcast`). This is an independent Apple-platform implementation, not an Android APK conversion (Android GitHub Edition is at `v2.2.2`).
 
-## Implemented
+---
 
-- **Record:** ReplayKit in-app recording with optional microphone, timer, and MP4 output
-  in the app's local library. It records **ScreenKit only**, not other apps.
-- **Library:** import selected movies from Photos (system picker; no full-library grant)
-  or Files, share, delete, and optionally save exports to Photos with add-only consent.
-- **Studio:** preview, trim/re-encode MP4, extract PNG frames, and export GIFs
-  (up to 15 seconds, 10 fps, 480 px). All processing stays on device.
-- **Go Live:** user-approved screen broadcasting, including other apps, to one
-  RTMP/RTMPS destination through the bundled ReplayKit extension. Editable YouTube,
-  Facebook and custom presets; 480p/720p, 24/30 fps, 500–6000 kbps; device/mic/mixed
-  audio selection; mute/end commands, connection status and elapsed time.
-- Rotation and resizing before encoding, bounded sample queues and pixel-buffer pool,
-  sanitized errors, no payload logging, timeout/disconnection cleanup, no auto-reconnect.
+## Tools & Implemented Capabilities
 
-The first iOS release does **not** claim complete Android parity. No cross-app auto
-clicker/macros, floating windows over other apps, color triggers, protected-content
-bypass, permission bypass, or system-wide automatic scrolling. No simultaneous local
-recording while broadcasting, no pause/resume for local MP4s, and no camera capture UI.
-Use iOS Control Center recording for other-app MP4s, then import them into ScreenKit.
+| Tool / Area | Description | Primary Use Cases |
+|---|---|---|
+| **In-App Recorder (`RecordingModel`)** | ReplayKit in-app recording with optional microphone capture, live timer, and local MP4 output. *(Records ScreenKit itself only, not other apps.)* | Recording in-app demos or tutorials directly inside ScreenKit. |
+| **Media Library (`MediaLibrary` / `PhotoVideoPicker`)** | Imports selected movies via the system Photos picker (no full-library permission required) or Files, supports sharing and deletion, and exports back to Photos with add-only consent. | Importing Control Center screen recordings from other apps and managing saved clips. |
+| **Video Studio (`StudioView` / `VideoTools`)** | On-device preview, MP4 trim & re-encode, **PNG Frame Extractor**, and **Animated GIF Maker** (up to `15s`, `10 fps`, `480px`). | Trimming Control Center recordings, grabbing still thumbnails, and exporting lightweight GIFs. |
+| **Go Live Broadcaster (`LiveModel` / `SampleHandler`)** | System-wide ReplayKit screen broadcasting (including other apps) to a single RTMP/RTMPS destination via `HaishinKit` (`2.1.0`) and `Logboard` (`2.5.0`). Supports YouTube, Facebook, and Custom presets, `480p`/`720p`, `24`/`30` fps, `500–6000 kbps`, and Device/Mic/Mixed audio. | Live streaming mobile gameplay or app walkthroughs from iPhone/iPad to RTMP/RTMPS ingest servers. |
 
-## Open and build on a Mac
+### Pipeline & Safety Safeguards
 
-Requirements: Xcode **16+** (Swift 6 compiler), an iOS 17+ SDK/device, and XcodeGen 2.42+.
-The app source uses Swift 5 language mode; the pinned transport requires Swift 6 tools.
+- Pre-encode rotation and scaling (`ReplayVideoScaler`), bounded sample queues, and pixel-buffer pooling.
+- Sanitized error reporting, zero payload logging, timeout/disconnection cleanup, and no silent auto-reconnection.
 
-```sh
+### Scope Differences from Android
+
+This initial iOS release does **not** claim Android parity. There is no cross-app auto-clicker/macros, floating windows over other apps, color triggers, protected-content bypass, or system-wide auto-scrolling. Simultaneous local MP4 recording while live broadcasting, pause/resume for local MP4s, and camera capture UI are not included. Use iOS Control Center screen recording to capture other apps, then import the video into ScreenKit's Library/Studio.
+
+---
+
+## Building on macOS
+
+**Requirements:** Xcode **16+** (Swift 6 compiler), iOS 17+ SDK/device, and XcodeGen **2.42+**. *(App sources use Swift 5 language mode; pinned transport dependencies require Swift 6 tooling.)*
+
+```bash
 brew install xcodegen
 ./ios/scripts/generate.sh
 open ios/ScreenKit.xcodeproj
 ```
 
-Project settings live in `project.yml`; the generated `.xcodeproj` is ignored. Do not
-edit the generated project as the only source of a change. Dependencies are pinned to
-HaishinKit 2.1.0 and Logboard 2.5.0. The BSD-3-Clause licenses are bundled in the app.
+- Project configuration lives in [`project.yml`](project.yml); the generated `.xcodeproj` is git-ignored—do not make `.xcodeproj`-only edits.
+- Transport dependencies are pinned to `HaishinKit 2.1.0` and `Logboard 2.5.0` (BSD-3-Clause notices are bundled in `ScreenKit/ThirdPartyNotices.txt`).
 
-### Signing and installation (required for real iPhones)
+### Signing & Provisioning (Required for Physical Devices)
 
-1. Choose your Apple development team for **both** targets in Xcode, or set
-   `DEVELOPMENT_TEAM` in your local XcodeGen settings.
-2. Register your own unique app ID and extension ID, e.g. `com.yourname.screenkit`
-   and `com.yourname.screenkit.broadcast`. Keep the extension's bundle ID under the app's.
-3. Update `PRODUCT_BUNDLE_IDENTIFIER`, `SCREENKIT_BROADCAST_ID`,
-   `SCREENKIT_APP_GROUP`, and `SCREENKIT_KEYCHAIN_GROUP` in `project.yml` to your IDs.
-4. Enable the **same App Group** and **Keychain Sharing access group** on both targets
-   and their provisioning profiles. Keep `$(AppIdentifierPrefix)` in the Keychain group.
-5. Regenerate, select an iPhone/iPad, build and run. For TestFlight/App Store, archive,
-   sign and distribute with your Apple Developer account.
+1. Select your Apple Development Team for **both** targets (`ScreenKit` and `ScreenKitBroadcast`) in Xcode, or set `DEVELOPMENT_TEAM` in local XcodeGen settings.
+2. Register unique bundle IDs with the extension nested under the app ID (e.g., `com.yourname.screenkit` and `com.yourname.screenkit.broadcast`).
+3. Update `PRODUCT_BUNDLE_IDENTIFIER`, `SCREENKIT_BROADCAST_ID`, `SCREENKIT_APP_GROUP`, and `SCREENKIT_KEYCHAIN_GROUP` in [`project.yml`](project.yml).
+4. Enable the **same App Group** and **Keychain Sharing access group** on both targets and provisioning profiles (keep `$(AppIdentifierPrefix)` in the Keychain group).
+5. Regenerate, select a physical iPhone or iPad, and build/run. For TestFlight or App Store distribution, archive and sign with your Apple Developer account.
 
-**There is no universal unsigned IPA download that installs like an Android APK.**
-Full broadcast provisioning uses App Groups/Keychain Sharing and requires a team that
-supports those capabilities (normally paid Apple Developer Program membership).
-Free personal-team signing is not a replacement for the full extension setup.
-No signing certificates, profiles, passwords, or Apple account credentials belong in Git.
+> **No Universal Unsigned IPA:** iOS broadcast extensions require App Groups and Keychain Sharing (typically paid Apple Developer Program membership). Free personal-team signing cannot replace full extension provisioning. Never commit signing certificates, provisioning profiles, or Apple credentials to Git.
 
-## Use Go Live
+---
 
-1. Create a private/unlisted test broadcast on your streaming platform.
-2. Paste its server URL and key separately into ScreenKit. RTMPS is preferred.
-3. Choose quality/audio and **Prepare broadcast** after reading the privacy warning.
-4. Tap Apple's broadcast icon, choose **ScreenKit Live**, enable its microphone if
-   your audio mode uses it, and explicitly tap **Start Broadcast**.
-5. Check the platform preview. A connected encoder does not mean the stream is public;
-   the platform may require its own final **Go Live** confirmation.
-6. Stop through iOS's recording indicator/Control Center or ScreenKit's End button.
-   If ScreenKit cannot reach the extension, use the system indicator immediately.
+## Using Go Live
 
-Do not put stream keys into screenshots, issues, repository files, or console output.
-Unlike Android's same-process implementation, iOS extensions cannot receive an
-in-memory object from the app. The one-use key therefore goes into a shared Keychain
-item using **WhenUnlockedThisDeviceOnly**, and is deleted on consumption/cancellation.
-Configuration has a 5-minute validity window. Expired unused items are removed on the
-next app refresh or extension attempt; expiry is not a guarantee of background deletion
-while the app is terminated. Destination settings/control/status JSON is protected,
-excluded from backup, and contains no stream key. Recordings themselves may be backed up.
+1. Create a private or unlisted test broadcast on your streaming platform.
+2. Paste the **Server URL** and **Stream Key** separately into ScreenKit (`rtmps://` preferred).
+3. Select quality and audio mode, review the privacy warning, and tap **Prepare broadcast**.
+4. Tap Apple's system broadcast picker, choose **ScreenKit Live**, toggle the microphone if needed, and tap **Start Broadcast**.
+5. Confirm the stream preview on your platform dashboard (a connected encoder does not automatically make a broadcast public).
+6. Stop via iOS's red recording indicator, Control Center, or ScreenKit's **End** button.
 
-The library uses Apple's secure networking for RTMPS; no trust-all callback is installed.
-Transport log appenders discard messages, since server responses can contain keys.
-Microphone approval is controlled by iOS. Device audio and DRM restrictions are controlled
-by source apps and the OS. App/mixed audio relies on ReplayKit app-audio sample delivery;
-test silent-source and muted-device behavior on your actual device and destination.
+### Credential & Security Model
+
+- Because iOS app extensions run in a separate process, the one-time stream key is passed via a shared Keychain item (`WhenUnlockedThisDeviceOnly`) and deleted immediately upon consumption or cancellation.
+- Broadcast configurations expire after **5 minutes**; unused expired items are purged on the next app refresh or extension attempt.
+- Shared destination/status JSON is excluded from backups and never contains the stream key.
+- Uses Apple's secure networking for RTMPS (no trust-all verifier), and transport log appenders discard messages to prevent key leakage.
+- Microphone access is governed by iOS; device/app audio and DRM restrictions are enforced by source apps and the OS.
+
+---
 
 ## Validation
 
-```sh
+```bash
 swift test --package-path ios/ScreenKitCore
 xcodebuild -project ios/ScreenKit.xcodeproj -scheme ScreenKit \
   -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-The `iOS Build` workflow runs core tests and builds the app + extension for device
-(unsigned) and simulator. Its simulator ZIP is for a Mac's iOS Simulator only; unsigned
-device products are build-verification artifacts, **not installable iPhone downloads**.
-ReplayKit broadcasting, microphone/Photos consent, App Group provisioning, extension
-memory limits, and real streaming require a signed physical-device test. See TESTING.md.
+The `iOS Build` GitHub Actions workflow runs `ScreenKitCore` unit tests and builds unsigned device and simulator products. Simulator ZIPs run only on macOS Simulator; unsigned device builds are **not** installable iPhone downloads. Real-device testing is required before release (see [TESTING.md](TESTING.md)).

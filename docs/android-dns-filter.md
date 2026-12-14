@@ -1,90 +1,45 @@
-# ScreenKit 2.2.0 DNS filtering (experimental)
+# ScreenKit v2.2.0 — Experimental DNS Ad Filtering
 
-## Scope and consent
+## Consent & Lifecycle
 
-Explicit in-app disclosure precedes `VpnService.prepare`. Preference defaults off. After
-agreement/OS approval it starts with `FloatingOverlayService`, not with boot or a hidden
-background task. The bubble can stay up over other apps; ordinary device DNS is filtered
-then, not just ScreenKit's DNS. Closing the bubble removes the VPN route; the remembered
-preference allows the next bubble session to start it again. Turning off via card or
-notification disables that preference. Other VPNs/strict Private DNS are not silently
-replaced or reconfigured. Revocation disables automatic filtering until another opt-in.
+- **Opt-In Only:** An explicit in-app disclosure precedes `VpnService.prepare`. Filtering defaults to **off**.
+- **Bubble-Bound Execution:** Once enabled, filtering starts alongside `FloatingOverlayService` (never on device boot or as a hidden background task) and stops when the floating bubble closes.
+- **User Override:** Tapping **Turn off** in the card or notification disables future automatic starts. Existing third-party VPNs or strict Android Private DNS are never silently replaced, and revoking VPN permission resets the opt-in preference.
+- **No Always-On / Lockdown:** `SUPPORTS_ALWAYS_ON` is `false` in the manifest. This is a split-route DNS tool, not a privacy VPN; do not enable Android VPN lockdown, as it conflicts with bypass traffic and fail-open recovery. It does not hide your IP/location or encrypt general app traffic.
 
-Always-on is explicitly unsupported in the manifest. Do not use Android VPN lockdown:
-this split-route tool is not a privacy VPN, and lockdown conflicts with bypass traffic
-and fail-open behavior. It does not conceal IP/location or encrypt general app traffic.
+---
 
-## Data path
+## Network & Data Path
 
-- TUN address 192.0.2.1/32, DNS 192.0.2.2/32, **only** 192.0.2.2/32 routed. IPv6 family
-  explicitly allowed outside the tunnel; no default IPv4 or IPv6 route is installed.
-- UDP DNS plus a bounded TCP DNS endpoint for large/TC responses. IPv4 headers and
-  UDP/TCP checksums validated; fragments dropped. EDNS replies capped to 1232 bytes
-  (512 without EDNS); larger replies set TC and rely on TCP. Ordinary stub questions
-  only: one question, no compressed question name, max query 4096 bytes. These are
-  deliberate experimental compatibility limits, not a full general-purpose IP stack.
-- TCP: 32 connections, 8 pending queries per connection, 8KiB inbound window, 96KiB
-  queued/unacknowledged output limit, 1200-byte segments, ACKs, flow control, bounded
-  retransmission, FIN/RST, 30s idle eviction. No TCP options beyond advertised MSS.
-  The endpoint rejects port 853 probes; it never pretends to terminate app TLS.
-- Bundled `app/src/main/assets/ad-domains.txt`: small hand-maintained starter list of
-  advertising endpoints, not an imported/subscription list. Case-insensitive exact
-  domain/suffix boundaries, not substring matching. Returns NXDOMAIN, no fake DNSSEC AD.
-  No inspection of CNAME targets in allowed replies: CNAME-only aliases can evade it.
-- Allowed DNS messages use protected sockets to Cloudflare 1.1.1.1 (or
-  2606:4700:4700::1111 on IPv6-only networks), TCP 853, TLS SNI/hostname cloudflare-dns.com.
-  System certificate trust and HTTPS endpoint identification enforced. No cleartext
-  fallback, no user-installed trust-all verifier, no general app TLS interception.
-- Cloudflare receives unblocked query names and public IP. ScreenKit retains no query
-  history/names, saves only enable preference, and maintains aggregate session counters.
-  Small DNS/TCP buffers and outstanding requests exist in memory until reply/cleanup.
-- Four resolver workers, 32 queued tasks, per-socket timeouts and 8s absolute lookup
-  deadline. A fresh TLS connection per lookup favors simple cleanup over efficiency;
-  latency/battery overhead needs device measurement. No application-level DNS cache.
-- Saturation returns SERVFAIL; three consecutive transport/invalid-reply failures stop
-  filtering and remove the route (fail open). Ordinary networking returns, so ads may
-  return too. A single transient error returns SERVFAIL without ending the VPN. Explicit
-  retry/reopening controls can start another session; no watchdog restart loop.
-- Nonblocking TUN reads via bounded poll; serialized nonblocking output, with packet loss
-  under backpressure handled by DNS/TCP retransmission. Closing releases descriptor,
-  sockets, queued work and transport state; no abandoned blocking TUN reader.
+- **TUN Configuration:** Local address `192.0.2.1/32`, DNS `192.0.2.2/32`, routing **only** `192.0.2.2/32`. IPv6 traffic is explicitly allowed outside the tunnel; no default IPv4/IPv6 route is installed.
+- **DNS Parser Limits:** Supports UDP DNS plus a bounded TCP DNS endpoint for truncated (`TC`) or large replies. Validates IPv4 headers and UDP/TCP checksums; drops IP fragments. EDNS replies are capped at `1232` bytes (`512` without EDNS). Accepts single-question uncompressed stub queries up to `4096` bytes.
+- **TCP Endpoint Limits:** Up to `32` connections, `8` pending queries/connection, `8 KiB` inbound window, `96 KiB` output queue limit, `1200`-byte segments, flow control, bounded retransmission, `FIN`/`RST`, and `30s` idle eviction. Rejects port `853` probes (never terminates app TLS).
+- **Starter Blocklist:** Uses bundled `app/src/main/assets/ad-domains.txt` with case-insensitive exact domain/suffix matching (not substring matching). Blocked queries return `NXDOMAIN` (no fake DNSSEC `AD` flag). Does not inspect CNAME targets in allowed replies.
+- **Upstream Transport:** Allowed queries use protected sockets to Cloudflare `1.1.1.1` (or `2606:4700:4700::1111` on IPv6-only networks) over TCP port `853` with TLS SNI/hostname `cloudflare-dns.com` and system certificate validation. No cleartext fallback or trust-all verifier.
+- **Privacy & Concurrency:** Cloudflare receives unblocked query names and the device's public IP; ScreenKit stores no query history. Uses 4 resolver workers, a 32-task queue, per-socket timeouts, and an `8s` lookup deadline without an app-level DNS cache.
+- **Fail-Open Behavior:** Queue saturation returns `SERVFAIL`; three consecutive transport or invalid-reply failures tear down the VPN and restore normal networking automatically (no restart loop). Closing releases the TUN descriptor, sockets, and queued tasks cleanly.
 
-## Automated coverage
+---
 
-Pure Kotlin tests: suffix boundary/case/trailing dot, malformed lists/questions, A/AAAA/
-HTTPS questions, ID/type/question validation, NXDOMAIN header flags, EDNS bounds, IPv4/
-UDP/TCP checksums and malformed/fragments rejection, UDP truncation to TCP fallback,
-queue saturation, TCP segmented query/response/duplicate/FIN, handshake retransmission,
-port 853 RST/flow isolation, 64KiB TCP reply with zero-window/reopen and ACK pacing,
-invalid length reset, shutdown callbacks, and deterministic malformed input.
+## Automated Coverage
 
-These tests do **not** exercise Android's VPN routing, platform TLS, OEM lifecycle, or a
-live social app. Existing capture/automation/streaming tests remain unchanged.
+Pure-Kotlin unit tests cover: domain suffix/case/trailing-dot matching, malformed list/question rejection, `A`/`AAAA`/`HTTPS` queries, `NXDOMAIN` flags, EDNS bounds, IPv4/UDP/TCP checksums and fragment rejection, UDP-to-TCP fallback, queue saturation, TCP segmentation/duplication/retransmission/`FIN`/`RST`, port `853` isolation, `64 KiB` zero-window/reopen pacing, and shutdown cleanup.
 
-## Required physical-device matrix (NOT run in the sandbox)
+*These unit tests do not exercise Android VPN routing, platform TLS, OEM lifecycles, or live social apps.*
 
-Android 7/10/13/14/15; Wi-Fi and mobile data; dual-stack and IPv6-only/NAT64:
+---
 
-1. Enable/deny/cancel VPN consent and notification permission; rotate during disclosure
-   and OS consent. No network route before consent, no blank consent screen after rotation.
-2. After opt-in: open bubble, background app, verify persistent VPN/notification and status;
-   close bubble, reopen, Turn off, force-stop, revoke VPN, process restart. Confirm descriptor,
-   worker and socket teardown and network restoration. No disabled preference auto-restart.
-3. Other VPN active: no silent replacement. Starting another VPN revokes this one. Strict
-   Private DNS active/changed mid-session: stop with a clear message, not a black-hole DNS route.
-4. Controlled test page: blocked host and subdomain return NXDOMAIN; lookalike suffix and
-   normal content hosts resolve. Confirm A, AAAA, HTTPS, large DNS responses/TCP fallback,
-   TCP segmentation/retransmission/window close/reopen, and allowed live streaming.
-5. Capture underlying traffic: only DNS routed locally, upstream DNS encrypted to named
-   provider, no plaintext fallback; ordinary IPv4/IPv6 video/Web/Go Live unaffected. A
-   mismatched/untrusted/expired TLS certificate must fail, never resolve over plaintext.
-6. Switch Wi-Fi/mobile; captive portal; airplane mode; block outbound 853; resolver outage;
-   burst queries/large replies. Failure must remove the tunnel and visibly report filtering
-   off. Retry after connectivity returns. Measure initial DNS latency, battery, memory.
-7. Verify expected bypasses: app DoH/custom resolver, cached ads, same-host video ads,
-   CNAME-only alias, IPv6 custom DNS. Never display a claim that all ads were removed.
-8. Site false positive: Turn off restores normal DNS (device/app caches may require retry).
-   Confirm zero stored DNS logs or domain-bearing diagnostics after a session.
+## Required Physical-Device Test Matrix
 
-Do not market as production-tested before these checks. No signed store release or
-Google Play VPN/foreground-service declarations have been prepared.
+Test across Android 7, 10, 13, 14, and 15 on Wi-Fi and mobile data (dual-stack and IPv6-only/NAT64):
+
+1. **Consent & Rotation:** Enable, deny, and cancel VPN/notification consent; rotate during disclosure and OS dialogs (no route before consent, no blank dialog).
+2. **Lifecycle & Teardown:** Open bubble, background app, verify notification, close bubble, reopen, **Turn off**, force-stop, revoke VPN, and restart process. Confirm clean socket/TUN teardown and no disabled auto-restart.
+3. **VPN & Private DNS Conflicts:** Verify no silent replacement when another VPN is active; test strict Private DNS enabled/toggled mid-session (must stop cleanly with a clear message).
+4. **Resolution & Fallback:** Verify blocked hosts/subdomains return `NXDOMAIN`, lookalikes and normal hosts resolve (`A`, `AAAA`, `HTTPS`), and large replies fall back to TCP without breaking live streaming.
+5. **Traffic Audit:** Capture underlying traffic to confirm only DNS routes locally, upstream queries use encrypted port `853`, and invalid/expired/mismatched TLS certificates fail closed without plaintext fallback.
+6. **Network Transitions & Fail-Open:** Test Wi-Fi/mobile handoff, captive portals, airplane mode, blocked port `853`, resolver outages, and query bursts. Confirm fail-open tunnel removal, visible off status, and latency/battery/memory impact.
+7. **Expected Bypasses:** Confirm app DoH/custom resolvers, cached ads, same-host video ads, and CNAME-only aliases behave as documented, and UI never claims all ads are removed.
+8. **False Positives & Zero Logs:** Confirm **Turn off** restores normal DNS and zero domain-bearing logs or diagnostics persist after a session.
+
+Do not represent this feature as production-verified before completing this matrix.

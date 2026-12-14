@@ -1,43 +1,35 @@
-# Android 2.2.2 bubble crash hotfix
+# Android v2.2.2 — Bubble Drag/Release Crash Hotfix
 
-## Failure path under investigation
+## Root Cause Under Investigation
 
-The 2.2.1 terminal touch handler called rebuildOverlay() synchronously. This calls
-root.removeAllViews() while the touched child can still own a ViewGroup touch target.
-Android can synchronously dispatch CANCEL during removal, re-entering the listener while
-its local dragging state remains true. A second rebuild then mutates the same hierarchy
-inside the first rebuild. UI corruption/re-entrant dispatch is unsafe even when window
-update exceptions are caught. There is no user-device crash trace yet, so this should not
-be treated as the proven cause of every reported force close.
+In v2.2.1, the terminal touch handler invoked `rebuildOverlay()` synchronously, calling `root.removeAllViews()` while the touched child view still held a `ViewGroup` touch target. Android can synchronously dispatch `ACTION_CANCEL` during child removal, re-entering the touch listener while local dragging state is still `true` and mutating the same hierarchy inside an active rebuild. *(Without a user-device crash trace, this is a concrete re-entrant path found in source rather than proven as the sole cause of every reported crash.)*
 
-## Fix
+---
 
-- Tokenized gesture lifecycle: terminal event consumes and clears state once.
-- UP/CANCEL view changes posted to the main looper after dispatch returns.
-- Old CANCEL events, queued terminal actions, rotation and teardown are guarded against
-  stale gestures/windows. Snap updates cannot move a different/detached window or an active drag.
-- Remove-target ownership cleared before removing its window; no delayed cleanup/dismiss callback.
-- Release must actually be inside the displayed close circle with a 12dp tolerance. No broad
-  bottom-strip shortcut, invisible-target dismissal, sticky magnetic snap or stale hover dismissal.
+## Implemented Fix
 
-## Automated validation
+- **Tokenized Gesture Lifecycle:** Terminal touch events consume and clear gesture state once.
+- **Deferred View Mutations:** `UP`/`CANCEL` view rebuilds are posted to the main looper after touch dispatch returns.
+- **Stale Callback Guards:** Old `CANCEL` events, queued terminal actions, rotation updates, and service teardown are guarded against stale gesture/window tokens; snap updates cannot move a detached window or interrupt an active drag.
+- **Immediate Remove-Target Cleanup:** Target ownership is cleared before window removal with no delayed dismiss/cleanup callbacks.
+- **Strict Close-Target Bounds:** Dismissal requires releasing inside the visible `✕` target circle (`12dp` tolerance)—removing broad bottom-strip shortcuts, invisible-target dismissal, sticky magnetic snap, and stale hover flags.
 
-Robolectric Android API 28 and 34:
-- Direct framework test that removal during UP can synthesize CANCEL.
-- Real service overlay touch dispatch: drag/release without synchronous child replacement.
-- Repeated expand/drag/collapse and surviving WindowManager attachment.
-- Cancelled tap, deferred state refresh, and removal before a queued release executes.
+---
 
-Pure tests: terminal idempotence, stale callback/cancel rejection, teardown invalidation,
-cancel semantics, and close-target bounds/invalid coordinates. Earlier placement tests retained.
+## Automated Validation
 
-## Device follow-up (not available in the sandbox)
+- **Robolectric (Android API 28 & 34):**
+  - Verifies that child removal during `UP` can synthesize `ACTION_CANCEL`.
+  - Exercises real `FloatingOverlayService` touch dispatch (drag/release without synchronous child replacement), repeated expand/drag/collapse cycles, `WindowManager` attachment survival, cancelled taps, deferred state refreshes, and removal before queued release execution.
+- **Pure Unit Tests:** Terminal idempotence, stale callback/cancel rejection, teardown invalidation, cancel semantics, close-target bounds, and invalid coordinates (plus all earlier `BubblePlacement` tests).
 
-Install over 2.2.1, enable overlay, drag immediately on the home screen and over another app.
-Repeat left/right/top/bottom; expand and drag, tap during snap, and change recording/camera
-state while dragging. Drag near—but outside—the X; it must stay open. Deliberately drop on
-X; it should close. Cancel a touch stream, rotate, lock/unlock and revoke overlay permission.
-Check gesture navigation/status-bar insets, OEM battery controls, accessibility and Show touches.
+---
 
-If it still closes, collect phone model, Android version, exact action and a redacted crash
-stack (package com.screenkit.screenrecorder). Do not include stream keys or browsing content.
+## Physical-Device Follow-Up (Not Run in Sandbox)
+
+1. Install v2.2.2 over v2.2.1, enable the floating overlay, and drag immediately on the home screen and over other apps.
+2. Test left/right/top/bottom edges, expand-and-drag, rapid taps during snap, and toggling recording/camera state mid-drag.
+3. Drag near—but outside—the `✕` target (must stay open), then drop inside the `✕` circle (must close).
+4. Test cancelled touch streams, rotation, lock/unlock, overlay permission revocation, gesture/status-bar insets, OEM battery optimizations, Accessibility, and **Show touches**.
+
+If a crash persists, capture the device model, Android version, exact reproduction step, and a redacted stack trace (`com.screenkit.screenrecorder`), excluding any stream keys or browsing content.

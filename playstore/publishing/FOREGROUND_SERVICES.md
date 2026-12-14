@@ -1,20 +1,20 @@
-# Foreground-service declaration preparation
+# Foreground Service Declaration Preparation
 
-Submit accurate descriptions and videos in your Console; this document is not a declaration submission.
+> **Note:** Submit accurate explanations and accessible demo videos directly in Google Play Console. This document is a preparation reference, not a completed declaration.
 
-- `ScreenCaptureService` — `mediaProjection`, and `microphone` when selected: user taps
-  Record/Screenshot/Start screen broadcast, approves Android sharing, then a visible service
-  runs until capture completes or Stop is pressed. Deferral/interruption breaks the requested
-  capture/broadcast. Video: start, permission flow, notification, pause/resume where applicable,
-  Stop, and projection revocation.
-- `CameraCaptureService` — `camera`, and `microphone` when selected: user initiates Facecam
-  or camera recording, optionally continues while the app is backgrounded. Video: camera
-  consent, preview/recording, Flip where permitted, notification/Stop and closing preview.
-- `FloatingOverlayService` — `specialUse`: explicitly enabled, visible, draggable controls
-  for user-initiated capture; closable via bubble/notification and Settings. Explain why an
-  ongoing user-visible control needs this type and show enabling/denying overlay access and
-  drag-to-close. `specialUse` is subject to review, not guaranteed approval.
+---
 
-All types must match the actual merged manifest and actual behavior on target API 36.
-No boot receiver, VPN foreground service, accessibility service, or global key interception
-is included in this edition. Do not claim the app is an accessibility tool.
+## Declared Foreground Services (Target API 36)
+
+| Service | `foregroundServiceType` | Trigger & User Flow | Demo Video Requirements |
+|---|---|---|---|
+| **`ScreenCaptureService`** | `mediaProjection` (and `microphone` when selected) | Starts after the user taps Record, Screenshot, or Start Broadcast and approves Android's `MediaProjection` consent dialog; runs visibly until capture finishes or Stop is tapped. Deferral or interruption breaks the requested session. | Show start flow, Android consent dialog, ongoing notification, pause/resume (where applicable), Stop action, and system projection revocation. |
+| **`CameraCaptureService`** | `camera` (and `microphone` when selected) | Starts when the user launches floating Facecam or camera-file recording; continues visibly if the app is backgrounded. | Show camera permission grant, live preview/recording, camera Flip (where permitted), notification Stop action, and closing the preview. |
+| **`FloatingOverlayService`** | `specialUse` | Opt-in, user-visible draggable floating controls for capture and live tools; closable via the bubble `✕` target, notification, or Settings. | Explain why persistent floating controls require `specialUse`, and show enabling/denying `SYSTEM_ALERT_WINDOW` and dragging to close. *(`specialUse` is subject to Play review and not guaranteed approval.)* |
+
+---
+
+## Manifest Boundaries
+
+- Every declared type must match the final merged `AndroidManifest.xml` and runtime behavior on Android 16 (API 36).
+- **Excluded Services:** No boot receiver, VPN foreground service, Accessibility service, or global key interception is included in the Play Edition. Never describe the app as an accessibility tool.

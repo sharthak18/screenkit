@@ -1,31 +1,20 @@
-# Android 2.2.1 regression checklist
+# Android v2.2.1 Regression Checklist
 
-Automated: BubblePlacement tests for left/right anchors, 100 repeated cycles, interior
-anchors, corner clipping, narrow screens, live-status height changes, rotation geometry,
-and preserving menu order during a drag. LiveDestination tests cover choices, presets,
-TikTok's deliberately unset ingest URL, and credential-free HTTPS hand-off URLs.
+## Automated Coverage
 
-Physical Android checks (not run in this sandbox):
-- Dock on left/right at top/middle/bottom, expand/collapse repeatedly; no mid-screen drift.
-- Start/stop capture, sound/touch updates, hide/restore screenshots and live status changes
-  while docked right. Anchor should survive every menu rebuild.
-- Drag both collapsed/expanded bubble across the screen. No lost UP event; test rapid tap
-  during snap, ACTION_CANCEL, bottom remove target, and moving away from the remove target.
-- Rotate at either edge, split-screen, display/font scaling, 240dp-wide screens, gesture
-  navigation/status-bar insets; all controls accessible and no important off-screen content.
-- Facecam on/off from bubble with permission granted/denied; Flip while previewing and while
-  screen recording/broadcasting with preview. Separate camera-file recording must refuse
-  flip without modifying the stored selection. Front-only/back-only devices and camera busy.
-- Go Live from app and bubble (cold/warm MainActivity); chooser opens directly, including
-  TikTok. Select each platform, open installed app or browser, return and enter credentials.
-  Hand-off alone must never show an authenticated/connected state or start capture.
-- No platform app/browser installed, denied screen sharing, invalid key/server, busy capture,
-  back/dismiss/rotation, returning from external app, repeated Go Live taps and active stream.
-  Keys must not survive dismissal/platform switch or enter saved-instance-state/logs.
-- End/mute live stream and camera preview behavior remain functional. DNS filtering and
-  automation regression checks from earlier releases remain applicable.
+- **`BubblePlacement` Tests:** Left/right edge anchors, 100 repeated expand/collapse cycles, interior anchors, corner clipping, narrow screens, live-status height changes, rotation geometry, and menu-order preservation during drags.
+- **`LiveDestination` Tests:** Platform choices, presets, TikTok's deliberately unset ingest URL, and credential-free HTTPS hand-off URLs.
 
-One-tap account OAuth/publishing is NOT implemented: no registered OAuth clients,
-redirects, platform token exchange/storage or publishing API permissions are configured.
-The UX now begins with a platform rather than an encoder form, but screen broadcasting
-still uses RTMP/RTMPS credentials. Do not describe the hand-off as Connect account.
+---
+
+## Physical-Device Checks (Not Run in Sandbox)
+
+- **Bubble Anchoring:** Dock on left/right edges at top, middle, and bottom; expand and collapse repeatedly without mid-screen drift. Verify the anchor survives capture start/stop, sound/touch toggles, screenshot hide/restore, and live status updates while docked right.
+- **Drag & Dismissal:** Drag both collapsed and expanded bubbles across the screen. Test rapid taps during edge snap, `ACTION_CANCEL`, dropping on the bottom `✕` target, and dragging away from the target without lost `UP` events.
+- **Display & Insets:** Test rotation at both edges, split-screen, display/font scaling, `240dp`-wide screens, and gesture navigation/status-bar insets so all controls remain reachable.
+- **Facecam & Flip:** Toggle Facecam from the bubble with camera permission granted and denied. Test **Flip** during preview and during screen recording/broadcasting. Confirm separate camera-file recording refuses Flip without altering the saved camera preference; test single-camera and camera-busy states.
+- **Go Live Platform Chooser:** Launch Go Live from both the app and the bubble (cold and warm `MainActivity`). Verify the chooser opens directly (including TikTok), test opening installed platform apps or browsers, and confirm hand-off alone never shows an authenticated/connected state or starts capture.
+- **Go Live Edge Cases:** Test missing platform app/browser, denied screen sharing, invalid server/key, busy capture, back/dismiss/rotation, repeated taps, and active stream teardown. Confirm stream keys never survive dismissal, platform switches, `savedInstanceState`, or logs.
+- **Regression:** Verify live stream End/Mute, camera preview, and earlier DNS filtering and automation checks.
+
+> **Important:** One-tap OAuth account linking and publishing are **not** implemented (no OAuth clients, redirects, token storage, or publishing API permissions). Broadcasting still requires manual RTMP/RTMPS credentials; never describe the platform hand-off as *"Connect account"*.

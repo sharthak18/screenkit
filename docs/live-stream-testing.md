@@ -1,34 +1,27 @@
-# Go Live validation checklist
+# Go Live Streaming Validation Checklist
 
-## Automated
+## Automated Validation
 
-`gradle :stream-common:testDebugUnitTest :stream-rtmp:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug`
-runs endpoint/quality/dimension, real local TLS handshake, escaped token, and AVC
-packetization tests and compiles the APK. Tests must pass before the APK publish step in CI.
+```bash
+./gradlew :stream-common:testDebugUnitTest :stream-rtmp:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
+```
 
-## Device / private-server tests (manual, require an Android device)
+Covers endpoint, quality, and dimension validation; local TLS handshakes; percent-escaped stream tokens; and H.264 AVC packetization—and compiles the debug APK. All tests must pass before CI publishes an APK.
 
-Do not use real keys in logs or test fixtures. Prefer a local RTMP receiver or an
-unlisted/private platform broadcast. Verify at the receiver, not just the sender UI.
+---
 
-- Android 7–9: microphone/silent; Android 10+: device and mixed audio.
-- Android 14/15: fresh consent for every session; whole-screen and single-app sharing;
-  refuse consent, deny microphone, deny notifications, rotate while consent is visible.
-- RTMP test receiver and RTMPS platform receiver: picture, audible audio, A/V sync
-  at startup and after 10 minutes; 480p/720p/1080p and 24/30/60 fps where supported.
-- Sound off still produces a silent AAC track. Mute/unmute both sources while connected;
-  inspect receiver latency and verify no fresh audio after queued data drains.
-- Invalid key, unreachable host, TLS failure, connection timeout, network loss, slow uplink,
-  server disconnect: clear sanitized error, no saved phantom MP4, no running projection,
-  microphone indicator, or orphan notification; starting a new stream succeeds.
-- Stop while connecting and after publishing via app, floating controls, notification,
-  Android sharing chip, shake and volume-down. Verify resources release and no reconnect.
-- Open app while streaming, background app, dismiss bubble, lock/unlock, rotate, kill process.
-  Status remains correct while process is alive; process death never automatically restarts.
-- Try screenshot, screen recording and camera recording during a stream: no second capture.
-- Regression: record MP4 with sound on/off; pause/resume; save screenshot; camera recording.
-- Verify screen-sharing privacy notice, masked key, no key in preferences/saved state or
-  ScreenKit UI errors. Inspect logcat for any third-party transport leakage before release use.
-- Check dashboard preview and public Go Live separately. Encoder success is not public-live status.
+## Physical-Device & Private-Server Checks
 
-Automated tests do not substitute for these Android/network/platform checks.
+> **Security:** Never place real stream keys in logs or test fixtures. Use a local RTMP test receiver or a private/unlisted platform broadcast, and verify output at the **receiver**, not only in ScreenKit's UI.
+
+- **Audio Modes:** Verify Silent and Microphone on Android 7–9; verify Device Audio and Mixed (`Mic + Device`) on Android 10+.
+- **Consent & Scope (Android 14/15):** Verify fresh `MediaProjection` consent per session, whole-screen vs. single-app sharing, refused consent, denied microphone/notifications, and screen rotation while consent is visible.
+- **Video & A/V Sync:** Test both an RTMP test receiver and an RTMPS platform receiver across `480p`/`720p`/`1080p` and `24`/`30`/`60 fps` (where supported). Verify picture, audible audio, and A/V sync at startup and after 10 minutes.
+- **Mute & Silent Track:** Confirm Sound Off still emits a silent AAC track. Toggle Mute/Unmute while live, inspect receiver latency, and verify no fresh audio arrives once queued buffers drain.
+- **Error & Network Recovery:** Test invalid stream keys, unreachable hosts, TLS certificate failures, connection timeouts, network drops, slow uplinks, and server disconnects. Confirm sanitized errors, no phantom MP4s, no lingering projection/mic indicators or orphan notifications, and clean recovery on a new stream.
+- **Stop Controls:** Stop both while connecting and while live via the app, floating controls, notification, Android's sharing chip, shake, and volume-down. Confirm full resource release and no auto-reconnect.
+- **Lifecycle & Exclusivity:** Background/reopen the app, dismiss the bubble, lock/unlock, rotate, and kill the process (must not auto-restart). Verify screenshots, screen recording, and camera recording are blocked during an active stream.
+- **Regression & Credential Hygiene:** Verify standard MP4 recording (with/without sound, pause/resume), screenshots, and camera recording still work. Confirm the privacy notice, masked key field, zero key persistence in preferences/saved state/UI errors, and inspect `logcat` for third-party transport leakage.
+- **Platform Preview:** Check the platform dashboard preview and public Go Live confirmation separately—encoder connection success does not mean the broadcast is public.
+
+*Automated tests do not substitute for these Android, network, and platform checks.*
